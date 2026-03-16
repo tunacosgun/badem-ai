@@ -1,0 +1,40 @@
+http:
+  routers:
+    preview:
+      rule: "HostRegexp(`{subdomain:[a-z0-9-]+}.preview.localhost`)"
+      entryPoints:
+        - preview
+      service: preview-service
+      middlewares:
+        - preview-headers
+
+  services:
+    preview-service:
+      loadBalancer:
+        servers: []
+        passHostHeader: true
+
+  middlewares:
+    preview-headers:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: "http"
+        accessControlAllowMethods:
+          - GET
+          - OPTIONS
+          - PUT
+          - POST
+          - DELETE
+          - PATCH
+        accessControlAllowOriginList:
+          - "*"
+        accessControlAllowHeaders:
+          - "*"
+        accessControlMaxAge: 100
+        addVaryHeader: true
+
+    strip-api-prefix:
+      stripPrefix:
+        prefixes:
+          - "/api"
+        forceSlash: false

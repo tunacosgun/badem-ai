@@ -1,0 +1,26 @@
+FROM node:22-alpine
+
+RUN apk add --no-cache \
+    git \
+    python3 \
+    py3-pip \
+    bash \
+    curl \
+    wget \
+    openssh-client \
+    && corepack enable
+
+RUN npm install -g yarn pnpm
+
+RUN addgroup -g 1001 -S sandbox && \
+    adduser -S sandbox -u 1001 -G sandbox
+
+RUN mkdir -p /app && chown -R sandbox:sandbox /app
+
+WORKDIR /app
+
+USER sandbox
+
+EXPOSE 3000
+
+CMD ["sh"]

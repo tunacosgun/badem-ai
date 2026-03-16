@@ -1,0 +1,41 @@
+# Stage 1: Build
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json* yarn.lock* pnpm-lock.yaml* ./
+COPY apps/backend/package.json ./apps/backend/
+COPY packages/ ./packages/
+
+RUN corepack enable && \
+    if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; \
+    elif [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
+    else npm ci; fi
+
+COPY apps/backend/ ./apps/backend/
+COPY tsconfig.json ./
+
+RUN cd apps/backend && npx nest build
+
+# Stage 2: Production
+FROM node:22-alpine AS production
+
+RUN apk add --no-cache dumb-init
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=builder /app/apps/backend/dist ./dist
+COPY --from=builder /app/apps/backend/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nestjs -u 1001 -G nodejs && \
+    mkdir -p /app/storage && chown -R nestjs:nodejs /app
+
+USER nestjs
+
+EXPOSE 4000
+
+CMD ["dumb-init", "node", "dist/main.js"]
